@@ -1,0 +1,985 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>기말고사 스터디룸</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* Layout: 한 컬럼 공부방. 홈 = 과목 4장, 과목 = 탭(정리/문제/카드/오답). 배경엔 파스텔 구름이 천천히 떠다님. */
+:root {
+  --bg: #fbf8fc;
+  --surface: #ffffff;
+  --surface-2: #f6f1f9;
+  --ink: #3a3346;
+  --muted: #776e86;
+  --line: #ece4f1;
+  --peach: #ffdccf;  --peach-ink: #b0553a;
+  --butter: #fff0b8; --butter-ink: #86670a;
+  --mint: #cdefe2;   --mint-ink: #2b7559;
+  --lav: #e4daff;    --lav-ink: #6a4fb8;
+  --good: #2b8a5a;   --good-bg: #dcf5e8;
+  --bad: #c0456b;    --bad-bg: #fde1ea;
+  --blob-a: #ffd1dc; --blob-b: #c9f0e1; --blob-c: #ddd3ff; --blob-d: #fff1b5;
+  --blob-opacity: .75;
+  --shadow: 0 1px 2px rgba(80, 50, 110, .06), 0 8px 24px rgba(80, 50, 110, .07);
+  --f-display: "Jua", "Noto Sans KR", system-ui, sans-serif;
+  --f-body: "Noto Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --r: 18px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1b1922; --surface: #24212d; --surface-2: #2b2736; --ink: #efe9f6; --muted: #a9a0b9; --line: #383242;
+    --peach: #4a2f2b;  --peach-ink: #ffbca6;
+    --butter: #433d1f; --butter-ink: #f3d771;
+    --mint: #1f3c33;   --mint-ink: #92e2c3;
+    --lav: #312a4c;    --lav-ink: #c9b8ff;
+    --good: #7fdcaa;   --good-bg: #1f3a2d;
+    --bad: #ff98b6;    --bad-bg: #45222f;
+    --blob-a: #5a2e45; --blob-b: #1f4a3c; --blob-c: #3a2f66; --blob-d: #4a4220;
+    --blob-opacity: .45;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1b1922; --surface: #24212d; --surface-2: #2b2736; --ink: #efe9f6; --muted: #a9a0b9; --line: #383242;
+  --peach: #4a2f2b;  --peach-ink: #ffbca6;
+  --butter: #433d1f; --butter-ink: #f3d771;
+  --mint: #1f3c33;   --mint-ink: #92e2c3;
+  --lav: #312a4c;    --lav-ink: #c9b8ff;
+  --good: #7fdcaa;   --good-bg: #1f3a2d;
+  --bad: #ff98b6;    --bad-bg: #45222f;
+  --blob-a: #5a2e45; --blob-b: #1f4a3c; --blob-c: #3a2f66; --blob-d: #4a4220;
+  --blob-opacity: .45;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--f-body); font-size: 15px; line-height: 1.65;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 64px;
+  min-height: 100%;
+  overflow-x: hidden;
+}
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--lav-ink); outline-offset: 2px; border-radius: 8px; }
+
+/* 파스텔 구름 배경 */
+.sky { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.blob { position: absolute; border-radius: 50%; filter: blur(60px); opacity: var(--blob-opacity); will-change: transform; }
+.blob.a { width: 46vmax; height: 46vmax; background: var(--blob-a); top: -14vmax; left: -12vmax; animation: drift1 26s ease-in-out infinite alternate; }
+.blob.b { width: 40vmax; height: 40vmax; background: var(--blob-b); bottom: -16vmax; right: -10vmax; animation: drift2 30s ease-in-out infinite alternate; }
+.blob.c { width: 30vmax; height: 30vmax; background: var(--blob-c); top: 30%; right: 18%; animation: drift3 34s ease-in-out infinite alternate; }
+.blob.d { width: 22vmax; height: 22vmax; background: var(--blob-d); bottom: 10%; left: 12%; animation: drift1 38s ease-in-out infinite alternate-reverse; }
+@keyframes drift1 { to { transform: translate(8vmax, 6vmax) scale(1.08); } }
+@keyframes drift2 { to { transform: translate(-7vmax, -5vmax) scale(1.1); } }
+@keyframes drift3 { to { transform: translate(-6vmax, 7vmax) scale(.92); } }
+
+.wrap { position: relative; z-index: 1; max-width: 980px; margin: 0 auto; }
+
+/* 상단 */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-block: 22px 8px; }
+.brand { display: flex; align-items: baseline; gap: 10px; text-decoration: none; color: var(--ink); }
+.brand b { font-family: var(--f-display); font-weight: 400; font-size: 24px; letter-spacing: -.01em; }
+.brand span { font-size: 13px; color: var(--muted); }
+.sync { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--muted); background: color-mix(in srgb, var(--surface) 75%, transparent); border: 1px solid var(--line); padding: 4px 11px; border-radius: 999px; }
+.sync i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.sync[data-s="synced"] i { background: var(--good); }
+.sync[data-s="syncing"] i { background: var(--butter-ink); animation: blink 1s infinite; }
+@keyframes blink { 50% { opacity: .3; } }
+
+h1, h2, h3 { text-wrap: balance; margin: 0; }
+h1 { font-family: var(--f-display); font-weight: 400; font-size: clamp(30px, 6vw, 44px); line-height: 1.2; }
+h2 { font-family: var(--f-display); font-weight: 400; font-size: 24px; line-height: 1.3; }
+h3 { font-size: 16px; font-weight: 700; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+.eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+
+/* 홈 */
+.hero { padding-block: 28px 24px; display: grid; gap: 10px; }
+.hero p { max-width: 60ch; color: var(--muted); }
+.subjects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 640px) { .subjects { grid-template-columns: 1fr; } }
+.subj {
+  position: relative; display: grid; gap: 14px; padding: 22px; border-radius: 24px;
+  background: var(--tone); color: var(--ink); text-decoration: none; border: 1px solid transparent;
+  transition: transform .25s cubic-bezier(.2,.8,.3,1.2), box-shadow .25s;
+  overflow: hidden; min-width: 0;
+}
+.subj::after { content: ""; position: absolute; width: 140px; height: 140px; border-radius: 50%; right: -40px; top: -50px; background: var(--surface); opacity: .35; transition: transform .4s; }
+.subj:hover { transform: translateY(-4px) rotate(-.4deg); box-shadow: var(--shadow); }
+.subj:hover::after { transform: scale(1.25); }
+.subj .en { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--tone-ink); font-weight: 700; }
+.subj h2 { font-size: 28px; }
+.subj .style { font-size: 13.5px; color: var(--ink); opacity: .85; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.stats { display: flex; gap: 8px; flex-wrap: wrap; }
+.stat { background: color-mix(in srgb, var(--surface) 70%, transparent); border-radius: 12px; padding: 6px 11px; font-size: 12.5px; display: grid; line-height: 1.3; min-width: 72px; }
+.stat b { font-size: 17px; font-variant-numeric: tabular-nums; }
+.tag-sample { position: absolute; right: 16px; top: 16px; z-index: 1; font-size: 11px; padding: 2px 9px; border-radius: 999px; background: var(--surface); color: var(--muted); }
+.tone-peach { --tone: var(--peach); --tone-ink: var(--peach-ink); }
+.tone-butter { --tone: var(--butter); --tone-ink: var(--butter-ink); }
+.tone-mint { --tone: var(--mint); --tone-ink: var(--mint-ink); }
+.tone-lav { --tone: var(--lav); --tone-ink: var(--lav-ink); }
+.howto { margin-top: 22px; padding: 16px 18px; border-radius: var(--r); border: 1.5px dashed var(--line); background: color-mix(in srgb, var(--surface) 60%, transparent); font-size: 14px; color: var(--muted); }
+.howto b { color: var(--ink); }
+
+/* 과목 화면 */
+.back { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); text-decoration: none; font-size: 14px; padding: 4px 0; }
+.back:hover { color: var(--ink); }
+.shead { margin-top: 8px; padding: 22px; border-radius: 24px; background: var(--tone); display: grid; gap: 10px; }
+.shead .row { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.shead .en { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--tone-ink); font-weight: 700; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { font-size: 12.5px; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--surface) 75%, transparent); }
+.banner { font-size: 13px; padding: 8px 12px; border-radius: 12px; background: var(--surface); color: var(--muted); }
+
+.tabs { display: flex; gap: 6px; margin-block: 18px 16px; overflow-x: auto; scrollbar-width: none; padding: 4px; background: color-mix(in srgb, var(--surface) 70%, transparent); border: 1px solid var(--line); border-radius: 16px; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { flex: 1 0 auto; border: 0; background: transparent; padding: 9px 16px; border-radius: 12px; color: var(--muted); font-weight: 500; white-space: nowrap; transition: background .2s, color .2s; }
+.tab[aria-selected="true"] { background: var(--tone); color: var(--ink); font-weight: 700; }
+.tab .n { font-size: 11.5px; margin-left: 5px; padding: 1px 7px; border-radius: 999px; background: var(--bad-bg); color: var(--bad); }
+
+.panel { display: grid; gap: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 20px; min-width: 0; }
+.card h3 + * { margin-top: 8px; }
+
+/* 정리노트 */
+.style-box { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 640px) { .style-box { grid-template-columns: 1fr; } }
+.style-box ul, .chapter ul { margin: 8px 0 0; padding-left: 1.1em; display: grid; gap: 4px; }
+.chapter { display: grid; gap: 6px; }
+.chapter .num { font-family: var(--f-display); color: var(--tone-ink); font-size: 14px; }
+.chapter li::marker { color: var(--tone-ink); }
+.chapter .head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ch-tag { font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: var(--bad-bg); color: var(--bad); }
+.chapter li.star { font-weight: 500; }
+.chapter li.star::marker { content: "★ "; color: var(--bad); }
+.tbl-wrap { overflow-x: auto; margin-top: 10px; border: 1px solid var(--line); border-radius: 12px; }
+.tbl { border-collapse: collapse; width: 100%; font-size: 14px; min-width: 460px; }
+.tbl th, .tbl td { padding: 9px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.tbl th { background: var(--tone); font-weight: 700; white-space: nowrap; }
+.tbl tr:last-child td { border-bottom: 0; }
+.tbl td:first-child { font-weight: 700; white-space: nowrap; }
+.tip { font-size: 14px; padding: 10px 14px; border-radius: 12px; background: var(--surface-2); }
+.tip b { color: var(--tone-ink); }
+.jump { display: flex; gap: 6px; flex-wrap: wrap; }
+.jump a { font-size: 13px; padding: 4px 11px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.jump a:hover { border-color: var(--tone-ink); }
+.past { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 14.5px; }
+.basis { font-size: 12.5px; color: var(--muted); }
+.fill-grid { display: grid; gap: 8px; }
+.fill-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 10px; align-items: center; }
+.fill-row.nolabel { grid-template-columns: 2.2em minmax(0, 1fr); }
+.fill-row .fl { font-size: 13.5px; color: var(--muted); }
+@media (max-width: 560px) { .fill-row { grid-template-columns: 1fr; gap: 4px; } .fill-row.nolabel { grid-template-columns: 2.2em minmax(0, 1fr); } }
+input.ok { border-color: var(--good); background: var(--good-bg); }
+input.no { border-color: var(--bad); background: var(--bad-bg); }
+
+/* 버튼 */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 12px; padding: 10px 18px; font-weight: 700; background: var(--ink); color: var(--bg); transition: transform .15s, opacity .2s; }
+.btn:hover { transform: translateY(-1px); }
+.btn:active { transform: translateY(1px) scale(.98); }
+.btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+.btn.soft { background: var(--tone); color: var(--ink); }
+.btn.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--line); }
+.btn.sm { padding: 6px 12px; font-size: 13.5px; border-radius: 10px; }
+.btns { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+/* 문제 설정 */
+.modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 640px) { .modes { grid-template-columns: 1fr; } }
+.mode { display: grid; gap: 12px; align-content: start; }
+.field { display: grid; gap: 6px; }
+.field > label, .field > .lbl { font-size: 12.5px; color: var(--muted); font-weight: 500; }
+select, input[type="text"], textarea { background: var(--surface-2); border: 1.5px solid var(--line); border-radius: 12px; padding: 9px 12px; width: 100%; min-width: 0; }
+textarea { min-height: 160px; resize: vertical; line-height: 1.6; }
+.toggles { display: flex; gap: 6px; flex-wrap: wrap; }
+.toggle { border: 1.5px solid var(--line); background: var(--surface); border-radius: 999px; padding: 5px 13px; font-size: 13.5px; }
+.toggle[aria-pressed="true"] { background: var(--tone); border-color: var(--tone-ink); font-weight: 700; }
+.check { display: inline-flex; gap: 8px; align-items: center; font-size: 14px; }
+.check input { accent-color: var(--tone-ink); width: 16px; height: 16px; }
+
+/* 퀴즈 */
+.qbar { display: flex; align-items: center; gap: 12px; }
+.progress { flex: 1; height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.progress i { display: block; height: 100%; background: var(--tone-ink); border-radius: inherit; transition: width .4s ease; }
+.qnum { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.qmeta { display: flex; gap: 6px; flex-wrap: wrap; font-size: 12px; }
+.qmeta span { padding: 2px 9px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
+.qmeta .t { background: var(--tone); color: var(--ink); font-weight: 700; }
+.qtext { font-size: 17.5px; font-weight: 500; line-height: 1.6; white-space: pre-wrap; }
+.choices { display: grid; gap: 8px; }
+.choice { text-align: left; display: flex; gap: 10px; align-items: flex-start; border: 1.5px solid var(--line); background: var(--surface); border-radius: 14px; padding: 12px 14px; transition: border-color .2s, background .2s, transform .15s; }
+.choice:hover:not(:disabled) { border-color: var(--tone-ink); transform: translateX(2px); }
+.choice .k { font-weight: 700; color: var(--tone-ink); min-width: 1.4em; }
+.choice:disabled { cursor: default; }
+.choice.right { border-color: var(--good); background: var(--good-bg); }
+.choice.wrong { border-color: var(--bad); background: var(--bad-bg); }
+.ox { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ox .choice { justify-content: center; font-family: var(--f-display); font-size: 40px; padding: 18px; }
+.answer-row { display: flex; gap: 8px; }
+.answer-row input { flex: 1; }
+
+.fb { border-radius: 16px; padding: 16px; display: grid; gap: 10px; animation: pop .35s cubic-bezier(.2,.9,.3,1.3); }
+.fb.ok { background: var(--good-bg); }
+.fb.no { background: var(--bad-bg); }
+.fb.neutral { background: var(--surface-2); }
+.fb .verdict { font-family: var(--f-display); font-size: 22px; }
+.fb.ok .verdict { color: var(--good); }
+.fb.no .verdict { color: var(--bad); }
+.fb .pre { white-space: pre-wrap; }
+@keyframes pop { from { transform: scale(.96); opacity: .4; } }
+.rubric { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ai-out { background: var(--surface); border-radius: 12px; padding: 12px 14px; display: grid; gap: 8px; font-size: 14px; }
+.ai-out ul { margin: 0; padding-left: 1.1em; }
+.score { font-family: var(--f-display); font-size: 28px; color: var(--tone-ink); }
+.spark { position: fixed; pointer-events: none; z-index: 50; width: 10px; height: 10px; border-radius: 3px; animation: fall 900ms ease-out forwards; }
+@keyframes fall { to { transform: translate(var(--dx), var(--dy)) rotate(260deg); opacity: 0; } }
+
+.done { text-align: center; display: grid; gap: 14px; justify-items: center; padding-block: 28px; }
+.big { font-family: var(--f-display); font-size: 56px; line-height: 1; color: var(--tone-ink); }
+
+/* 암기카드 */
+.flash-wrap { perspective: 1200px; }
+.flash { position: relative; width: 100%; min-height: 240px; border: 0; padding: 0; background: none; transform-style: preserve-3d; transition: transform .55s cubic-bezier(.3,.8,.3,1); }
+.flash.flipped { transform: rotateY(180deg); }
+.face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 24px; display: grid; place-items: center; padding: 28px; text-align: center; font-size: 20px; font-weight: 500; line-height: 1.5; }
+.face.front { background: var(--surface); border: 1.5px solid var(--line); box-shadow: var(--shadow); }
+.face.back { background: var(--tone); transform: rotateY(180deg); }
+.face small { position: absolute; top: 14px; left: 18px; font-size: 12px; color: var(--muted); font-weight: 400; }
+.flash-nav { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* 오답노트 */
+.wrong-item { display: grid; gap: 8px; }
+.wrong-item .top-row { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 14px; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; white-space: pre-wrap; min-width: 0; }
+.empty { text-align: center; padding: 36px 16px; color: var(--muted); display: grid; gap: 6px; justify-items: center; }
+.empty b { font-family: var(--f-display); font-weight: 400; font-size: 22px; color: var(--ink); }
+
+.toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 20px); background: var(--ink); color: var(--bg); padding: 10px 18px; border-radius: 999px; font-size: 14px; opacity: 0; transition: opacity .25s, transform .25s; z-index: 60; pointer-events: none; max-width: calc(100vw - 32px); }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.thinking { display: inline-flex; gap: 4px; }
+.thinking i { width: 7px; height: 7px; border-radius: 50%; background: var(--tone-ink); animation: bounce 1s infinite; }
+.thinking i:nth-child(2) { animation-delay: .15s; }
+.thinking i:nth-child(3) { animation-delay: .3s; }
+@keyframes bounce { 50% { transform: translateY(-5px); opacity: .5; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+
+<div class="sky" aria-hidden="true"><div class="blob a"></div><div class="blob b"></div><div class="blob c"></div><div class="blob d"></div></div>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#"><b>기말고사 스터디룸</b><span>4학년 1학기</span></a>
+    <span class="sync" id="sync" data-s="local"><i></i><span>이 기기에 저장</span></span>
+  </header>
+  <main id="app"></main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="data.js"></script>
+<script>
+(() => {
+  const DATA = window.EXAM_DATA || { subjects: [] };
+  const SUBJECTS = DATA.subjects;
+  const TYPE_LABEL = { mc: "객관식", ox: "OX", short: "단답형", fill: "빈칸", essay: "서술형" };
+  const KEYS = ["①", "②", "③", "④", "⑤", "⑥"];
+  const $app = document.getElementById("app");
+
+  /* ---------- helpers ---------- */
+  function h(tag, props, ...kids) {
+    const el = document.createElement(tag);
+    if (props) for (const [k, v] of Object.entries(props)) {
+      if (v == null || v === false) continue;
+      if (k === "class") el.className = v;
+      else if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2), v);
+      else if (k === "style") el.style.cssText = v;
+      else el.setAttribute(k, v === true ? "" : v);
+    }
+    for (const c of kids.flat(Infinity)) {
+      if (c == null || c === false) continue;
+      el.append(c instanceof Node ? c : String(c));
+    }
+    return el;
+  }
+  const ls = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+  };
+  let toastTimer;
+  function toast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+  }
+  function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  const norm = s => String(s ?? "").toLowerCase().replace(/[\s.,·'"()\-]/g, "");
+  function sparks(x, y) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const cols = ["var(--peach-ink)", "var(--mint-ink)", "var(--lav-ink)", "var(--butter-ink)"];
+    for (let i = 0; i < 14; i++) {
+      const s = h("i", { class: "spark" });
+      const ang = Math.random() * Math.PI * 2, d = 40 + Math.random() * 70;
+      s.style.cssText = `left:${x}px;top:${y}px;background:${cols[i % 4]};--dx:${Math.cos(ang) * d}px;--dy:${Math.sin(ang) * d + 40}px`;
+      document.body.append(s); setTimeout(() => s.remove(), 950);
+    }
+  }
+
+  /* ---------- 저장소: 기본은 이 기기, claude.ai에선 계정에 동기화 ---------- */
+  const store = {
+    db: null, uid: null, docs: {}, writing: {}, pending: {}, first: {},
+    blank() { return { items: {}, stats: { solved: 0, correct: 0 } }; },
+    get(sid) {
+      if (!this.docs[sid]) this.docs[sid] = ls.get("exam.wrong." + sid, null) || this.blank();
+      const d = this.docs[sid];
+      d.items = d.items || {}; d.stats = d.stats || { solved: 0, correct: 0 };
+      return d;
+    },
+    save(sid) {
+      const d = this.get(sid);
+      ls.set("exam.wrong." + sid, d);
+      if (!this.db || !this.uid) return;
+      this.pending[sid] = true;
+      if (!this.writing[sid]) this.flush(sid);
+    },
+    async flush(sid) {
+      this.writing[sid] = true; setSync("syncing");
+      while (this.pending[sid]) {
+        this.pending[sid] = false;
+        const body = JSON.parse(JSON.stringify(this.get(sid)));
+        try { await this.db.collection("data/users/" + this.uid).doc("subj-" + sid).set(body); }
+        catch (e) {
+          if (e && e.code === "unavailable") { await new Promise(r => setTimeout(r, 800 + Math.random() * 800)); this.pending[sid] = true; continue; }
+          this.db = null; setSync("local"); toast("계정 동기화가 꺼졌어요. 이 기기에는 계속 저장돼요."); break;
+        }
+      }
+      this.writing[sid] = false;
+      if (this.db) setSync("synced");
+    },
+    async connect() {
+      if (!window.claude || !window.claude.use) return;
+      try {
+        const [db, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
+        if (!db || !user) return;
+        const uid = await user.id();
+        if (!uid) return;
+        this.db = db; this.uid = uid; setSync("synced");
+        for (const s of SUBJECTS) {
+          const ref = db.collection("data/users/" + uid).doc("subj-" + s.id);
+          ref.onSnapshot(snap => {
+            if (snap.metadata.hasPendingWrites || this.writing[s.id]) return;
+            if (snap.exists) {
+              this.docs[s.id] = JSON.parse(JSON.stringify(snap.data()));
+              ls.set("exam.wrong." + s.id, this.docs[s.id]);
+              onStoreChange();
+            } else if (!snap.metadata.fromCache && !this.first[s.id]) {
+              this.first[s.id] = true;
+              const local = this.get(s.id);
+              if (Object.keys(local.items).length || local.stats.solved) this.save(s.id);
+            }
+          }, () => {});
+        }
+      } catch { /* 이 기기 저장으로 계속 */ }
+    }
+  };
+  function setSync(s) {
+    const el = document.getElementById("sync");
+    el.dataset.s = s;
+    el.lastElementChild.textContent = s === "synced" ? "계정에 동기화됨" : s === "syncing" ? "저장 중" : "이 기기에 저장";
+  }
+
+  /* ---------- AI ---------- */
+  let sample = null, aiState = "checking"; // checking | ready | off
+  (async () => {
+    if (!window.claude || !window.claude.use) { aiState = "off"; onAiChange(); return; }
+    try { sample = await window.claude.use("sample"); } catch { sample = null; }
+    aiState = sample ? "ready" : "off"; onAiChange();
+  })();
+  function aiError(e) {
+    const c = e && e.code;
+    if (["not_granted", "sampling_disabled", "not_declared", "capability_disabled", "capability_removed"].includes(c)) { aiState = "off"; return "이 화면에서는 AI 기능을 쓸 수 없어요."; }
+    if (c === "rate_limited") return "요청이 많아요. 잠시 뒤에 다시 눌러주세요.";
+    if (c === "invalid_json") return "문제 형식이 깨져서 왔어요. 한 번 더 눌러주세요.";
+    if (c === "refused") return "이 요청은 처리되지 않았어요. 범위나 유형을 바꿔 다시 시도해 주세요.";
+    if (c === "session_expired") return "claude.ai에 다시 로그인해 주세요.";
+    if (c === "cancelled") return "멈췄어요.";
+    return "연결이 끊겼어요. 다시 시도해 주세요.";
+  }
+  function subjectContext(s, chapterFilter) {
+    const st = s.style || {};
+    const chs = (s.chapters || []).filter(c => !chapterFilter || c.title === chapterFilter);
+    return [
+      `[과목] ${s.name}`,
+      `[교수님 출제 스타일] ${st.summary || ""}`,
+      (st.traits || []).length ? "특징: " + st.traits.join(" / ") : "",
+      (st.tips || []).length ? "유의점: " + st.tips.join(" / ") : "",
+      "[시험 범위 정리]",
+      ...chs.map((c, i) => `${i + 1}. ${c.title}\n${c.summary || ""}\n- ${(c.points || []).join("\n- ")}`)
+    ].filter(Boolean).join("\n");
+  }
+  function normalizeQ(raw, i, stamp) {
+    if (!raw || typeof raw !== "object") return null;
+    const type = String(raw.type || "").trim(), q = String(raw.q || "").trim();
+    if (!q) return null;
+    const base = { id: `ai-${stamp}-${i}`, type, q, chapter: String(raw.chapter || ""), explanation: String(raw.explanation || ""), ai: true };
+    if (type === "mc") {
+      const ch = Array.isArray(raw.choices) ? raw.choices.map(x => String(x).trim()).filter(Boolean) : [];
+      const a = Number(raw.answer);
+      if (ch.length < 2 || !Number.isInteger(a) || a < 0 || a >= ch.length) return null;
+      return { ...base, choices: ch.slice(0, 6), answer: a };
+    }
+    if (type === "ox") {
+      const a = String(raw.answer || "").trim().toUpperCase();
+      if (a !== "O" && a !== "X") return null;
+      return { ...base, answer: a };
+    }
+    if (type === "short") {
+      const a = String(raw.answer || "").trim();
+      if (!a) return null;
+      return { ...base, answer: a, accept: Array.isArray(raw.accept) ? raw.accept.map(String) : [] };
+    }
+    if (type === "fill") {
+      const bl = Array.isArray(raw.blanks) ? raw.blanks.map(b => b && typeof b === "object"
+        ? { label: String(b.label || ""), answer: String(b.answer || "").trim(), accept: Array.isArray(b.accept) ? b.accept.map(String) : [] }
+        : { label: "", answer: String(b || "").trim(), accept: [] }).filter(b => b.answer) : [];
+      if (!bl.length) return null;
+      return { ...base, blanks: bl.slice(0, 10), anyOrder: !!raw.anyOrder };
+    }
+    if (type === "essay") {
+      const m = String(raw.modelAnswer || "").trim();
+      if (!m) return null;
+      return { ...base, modelAnswer: m, rubric: Array.isArray(raw.rubric) ? raw.rubric.map(String).filter(Boolean) : [] };
+    }
+    return null;
+  }
+
+  /* ---------- 상태 ---------- */
+  const tabs = {};         // sid -> 현재 탭
+  const quizzes = {};      // sid -> 진행 중 퀴즈
+  const gen = {};          // sid -> AI 출제 진행 상태
+  const cardState = {};    // sid -> {order, i, flipped, onlyUnknown}
+  const subjectById = id => SUBJECTS.find(s => s.id === id);
+  const currentSid = () => { const id = location.hash.slice(1); return subjectById(id) ? id : null; };
+
+  function onStoreChange() {
+    const sid = currentSid();
+    if (!sid) return render();
+    const tab = tabs[sid] || "notes";
+    if (tab === "wrong" || (tab === "quiz" && !quizzes[sid])) render(); else updateTabCounts(sid);
+  }
+  function onAiChange() {
+    const sid = currentSid();
+    if (sid && (tabs[sid] || "notes") === "quiz" && !quizzes[sid]) render();
+  }
+
+  /* ---------- 홈 ---------- */
+  function homeView() {
+    const totalQ = SUBJECTS.reduce((n, s) => n + (s.questions || []).length, 0);
+    return h("div", null,
+      h("section", { class: "hero" },
+        h("span", { class: "eyebrow" }, "기말고사 · 4과목"),
+        h("h1", null, "오늘은 어떤 과목부터 할까요?"),
+        h("p", null, `시험 범위 정리, 교수님 스타일에 맞춘 문제, 암기 카드, 오답노트를 과목별로 모았어요. 지금 예상문제는 ${totalQ}개예요.`)
+      ),
+      h("div", { class: "subjects" }, SUBJECTS.map(s => {
+        const d = store.get(s.id), wrong = Object.keys(d.items).length;
+        const acc = d.stats.solved ? Math.round(d.stats.correct / d.stats.solved * 100) + "%" : "–";
+        return h("a", { class: "subj tone-" + s.tone, href: "#" + s.id },
+          s.sample ? h("span", { class: "tag-sample" }, "예시 데이터") : null,
+          h("div", null, h("div", { class: "en" }, s.en), h("h2", null, s.name)),
+          h("p", { class: "style" }, (s.style && s.style.summary) || "출제 스타일 정보가 아직 없어요."),
+          h("div", { class: "stats" },
+            h("span", { class: "stat" }, h("b", null, (s.questions || []).length), "예상문제"),
+            h("span", { class: "stat" }, h("b", null, d.stats.solved), "푼 문제"),
+            h("span", { class: "stat" }, h("b", null, acc), "정답률"),
+            h("span", { class: "stat" }, h("b", null, wrong), "오답")
+          )
+        );
+      })),
+      h("p", { class: "howto" },
+        h("b", null, "자료 업데이트 방법 "),
+        "시험 범위, 예상문제, 교수님 출제 스타일을 Claude에게 보내면 이 페이지에 반영돼요. '예시 데이터' 표시가 붙은 과목은 아직 자료를 받기 전이에요."
+      )
+    );
+  }
+
+  /* ---------- 과목 ---------- */
+  function subjectView(s) {
+    const tab = tabs[s.id] || "notes";
+    const st = s.style || {};
+    const wrong = Object.keys(store.get(s.id).items).length;
+    const tabDefs = [["notes", "정리노트"], ["quiz", "문제풀기"], ["cards", "암기카드"], ["wrong", "오답노트"]];
+    const panel = h("div", { class: "panel", id: "panel", role: "tabpanel" });
+    const root = h("div", { class: "tone-" + s.tone },
+      h("a", { class: "back", href: "#" }, "← 과목 목록"),
+      h("section", { class: "shead" },
+        h("div", { class: "en" }, s.en),
+        h("div", { class: "row" }, h("h1", null, s.name), h("span", { class: "muted", style: "font-size:13px" }, "업데이트 " + (s.updated || "-"))),
+        h("div", { class: "chips" }, (st.types || []).map(t => h("span", { class: "chip" }, TYPE_LABEL[t] || t))),
+        s.sample ? h("p", { class: "banner" }, "지금은 예시 데이터예요. 시험 범위와 예상문제를 보내주시면 이 과목 내용이 교체돼요.") : null
+      ),
+      h("div", { class: "tabs", role: "tablist" }, tabDefs.map(([k, label]) =>
+        h("button", { class: "tab", role: "tab", id: "tab-" + k, "aria-selected": String(tab === k), onclick: () => { tabs[s.id] = k; render(); } },
+          label, k === "wrong" && wrong ? h("span", { class: "n", "data-count": "" }, wrong) : null)
+      )),
+      panel
+    );
+    const views = { notes: notesView, quiz: quizView, cards: cardsView, wrong: wrongView };
+    panel.append(...[].concat(views[tab](s)));
+    return root;
+  }
+  function updateTabCounts(sid) {
+    const t = document.getElementById("tab-wrong"); if (!t) return;
+    const n = Object.keys(store.get(sid).items).length;
+    let badge = t.querySelector(".n");
+    if (!n) { badge && badge.remove(); return; }
+    if (!badge) { badge = h("span", { class: "n" }); t.append(badge); }
+    badge.textContent = n;
+  }
+
+  /* ---------- 정리노트 ---------- */
+  function notesView(s) {
+    const st = s.style || {};
+    const chs = s.chapters || [];
+    const jumpTo = i => e => { e.preventDefault(); const el = document.getElementById(`ch-${s.id}-${i}`); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); };
+    return [
+      h("section", { class: "card" },
+        h("span", { class: "eyebrow" }, "교수님 출제 스타일"),
+        h("p", { style: "margin-top:6px;font-size:16px" }, st.summary || "아직 정보가 없어요."),
+        st.basis ? h("p", { class: "basis", style: "margin-top:4px" }, "근거: " + st.basis) : null,
+        h("div", { class: "style-box", style: "margin-top:12px" },
+          h("div", null, h("h3", null, "자주 나오는 형태"), h("ul", null, (st.traits || ["–"]).map(t => h("li", null, t)))),
+          h("div", null, h("h3", null, "답안 쓸 때"), h("ul", null, (st.tips || ["–"]).map(t => h("li", null, t))))
+        )
+      ),
+      (st.pastExam || []).length ? h("section", { class: "card" },
+        h("span", { class: "eyebrow" }, "선배 기출 문항 구성"),
+        h("ul", { class: "past" }, st.pastExam.map(t => h("li", null, t)))
+      ) : null,
+      chs.length > 2 ? h("nav", { class: "jump", "aria-label": "범위 바로가기" }, chs.map((c, i) =>
+        h("a", { href: "#" + s.id, onclick: jumpTo(i) }, (c.tag ? c.tag + " · " : "") + c.title))) : null,
+      ...chs.map((c, i) => h("section", { class: "card chapter", id: `ch-${s.id}-${i}`, style: "scroll-margin-top:16px" },
+        h("div", { class: "head" }, h("span", { class: "num" }, "범위 " + (i + 1)), c.tag ? h("span", { class: "ch-tag" }, c.tag) : null),
+        h("h2", null, c.title),
+        c.summary ? h("p", { class: "muted" }, c.summary) : null,
+        c.table ? h("div", { class: "tbl-wrap" }, h("table", { class: "tbl" },
+          h("thead", null, h("tr", null, c.table.head.map(x => h("th", null, x)))),
+          h("tbody", null, c.table.rows.map(r => h("tr", null, r.map(x => h("td", null, x))))))) : null,
+        (c.points || []).length ? h("ul", null, c.points.map(p => {
+          const star = /^★+\s*/.test(p);
+          return h("li", { class: star ? "star" : null }, star ? p.replace(/^★+\s*/, "") : p);
+        })) : null,
+        c.tip ? h("p", { class: "tip" }, h("b", null, "Tip "), c.tip) : null
+      )),
+      (s.chapters || []).length ? null : h("div", { class: "card empty" }, h("b", null, "시험 범위가 아직 없어요"), "범위를 보내주시면 여기에 정리돼요.")
+    ];
+  }
+
+  /* ---------- 문제풀기 ---------- */
+  function shuffleChoices(q) {
+    if (q.type !== "mc") return q;
+    const order = shuffle(q.choices.map((_, i) => i));
+    return { ...q, choices: order.map(i => q.choices[i]), answer: order.indexOf(q.answer) };
+  }
+  function startQuiz(s, questions, source) {
+    quizzes[s.id] = { source, questions: questions.map(shuffleChoices), idx: 0, results: [], answered: null };
+    render();
+  }
+  function quizView(s) {
+    const qz = quizzes[s.id];
+    if (qz) return qz.idx >= qz.questions.length ? quizDone(s, qz) : quizQuestion(s, qz);
+    return quizSetup(s);
+  }
+  function quizSetup(s) {
+    const bank = s.questions || [];
+    const prefs = ls.get("exam.quizprefs." + s.id, null) || { count: 5, types: (s.style && s.style.types) || ["mc", "short", "essay"], chapter: "", level: "기본" };
+    const savePrefs = () => ls.set("exam.quizprefs." + s.id, prefs);
+    const wrongItems = Object.values(store.get(s.id).items);
+    let bankShuffle = ls.get("exam.bankshuffle", true);
+
+    const bankCard = h("section", { class: "card mode" },
+      h("span", { class: "eyebrow" }, "예상문제"),
+      h("h2", null, "준비된 예상문제 풀기"),
+      h("p", { class: "muted" }, bank.length ? `${bank.length}문제 · ` + Object.entries(bank.reduce((m, q) => (m[q.type] = (m[q.type] || 0) + 1, m), {})).map(([t, n]) => `${TYPE_LABEL[t]} ${n}`).join(", ") : "아직 예상문제가 없어요."),
+      h("label", { class: "check", for: "bank-shuffle" },
+        h("input", { type: "checkbox", id: "bank-shuffle", checked: bankShuffle, onchange: e => { bankShuffle = e.target.checked; ls.set("exam.bankshuffle", bankShuffle); } }),
+        "순서 섞기"),
+      h("div", { class: "btns" }, h("button", { class: "btn", disabled: !bank.length, onclick: () => startQuiz(s, bankShuffle ? shuffle(bank) : bank.slice(), "bank") }, "시작하기"))
+    );
+
+    const g = gen[s.id];
+    const status = h("div", { class: "muted", style: "font-size:13.5px" });
+    const genBtn = h("button", { class: "btn" }, "새 문제 출제하기");
+    const typeToggles = h("div", { class: "toggles" }, Object.entries(TYPE_LABEL).map(([k, label]) =>
+      h("button", { class: "toggle", type: "button", "aria-pressed": String(prefs.types.includes(k)), onclick: e => {
+        const on = prefs.types.includes(k);
+        if (on && prefs.types.length === 1) return toast("유형을 하나 이상 골라주세요.");
+        prefs.types = on ? prefs.types.filter(x => x !== k) : [...prefs.types, k];
+        e.currentTarget.setAttribute("aria-pressed", String(!on)); savePrefs();
+      } }, label)));
+    const countSel = h("select", { id: "ai-count", onchange: e => { prefs.count = Number(e.target.value); savePrefs(); } },
+      [3, 5, 10, 15].map(n => h("option", { value: n, selected: prefs.count === n }, n + "문제")));
+    const chapSel = h("select", { id: "ai-chapter", onchange: e => { prefs.chapter = e.target.value; savePrefs(); } },
+      h("option", { value: "" }, "전체 범위"), (s.chapters || []).map(c => h("option", { value: c.title, selected: prefs.chapter === c.title }, c.title)));
+    const levelSel = h("select", { id: "ai-level", onchange: e => { prefs.level = e.target.value; savePrefs(); } },
+      ["기본", "심화"].map(l => h("option", { value: l, selected: prefs.level === l }, l)));
+
+    if (aiState === "checking") { genBtn.disabled = true; status.textContent = "AI 연결 확인 중…"; }
+    else if (aiState === "off") { genBtn.disabled = true; status.textContent = "AI 출제는 claude.ai에서 이 페이지를 열었을 때 쓸 수 있어요. 예상문제 풀기는 어디서나 돼요."; }
+    if (g && g.running) {
+      genBtn.textContent = "멈추기"; genBtn.classList.add("ghost");
+      status.replaceChildren(h("span", { class: "thinking" }, h("i"), h("i"), h("i")), "  교수님 스타일로 문제를 만드는 중이에요. 보통 20~60초 걸려요.");
+    } else if (g && g.error) status.textContent = g.error;
+
+    genBtn.onclick = async () => {
+      if (gen[s.id] && gen[s.id].running) { gen[s.id].ctl.abort(); return; }
+      const ctl = new AbortController();
+      gen[s.id] = { running: true, ctl };
+      render();
+      const examples = bank.filter(q => prefs.types.includes(q.type)).slice(0, 6).map(({ id, ...q }) => q);
+      const prompt = [
+        `너는 한국 대학 '${s.name}' 과목 기말고사 출제자다. 아래 교수님 출제 스타일과 시험 범위를 바탕으로 새 문제 ${prefs.count}개를 만들어라.`,
+        subjectContext(s, prefs.chapter),
+        examples.length ? "[교수님 스타일 예시 문제 — 형식과 난이도를 참고하되 그대로 베끼지 말 것]\n" + JSON.stringify(examples) : "",
+        "[조건]",
+        `- 유형은 다음 중에서만 고르고 골고루 섞을 것: ${prefs.types.map(t => `${t}(${TYPE_LABEL[t]})`).join(", ")}`,
+        `- 난이도: ${prefs.level}${prefs.level === "심화" ? " (개념 비교, 사례 적용, 함정 선지 포함)" : " (핵심 개념 확인)"}`,
+        "- 반드시 위 시험 범위 정리 안의 내용으로만 출제하고, 정답 근거가 정리 내용에 있어야 한다.",
+        "- 객관식은 선지 4~5개, 정답은 하나. 오답 선지도 그럴듯하게.",
+        "- 한국어로 쓴다.",
+        "[출력] JSON 배열만 출력. 각 원소 형식:",
+        '{"type":"mc|ox|short|fill|essay","chapter":"범위 제목","q":"문제","choices":["mc일 때만"],"answer":"mc는 0부터 시작하는 정답 번호(숫자), ox는 \\"O\\" 또는 \\"X\\", short는 정답 문자열, fill·essay는 생략","accept":["short일 때 인정할 다른 표현"],"blanks":[{"label":"fill일 때 빈칸 설명(예: 1단계, 책임 소재·자율장학)","answer":"빈칸 정답","accept":["인정할 다른 표현"]}],"anyOrder":"fill에서 순서 무관하게 나열하는 문제면 true","modelAnswer":"essay일 때 모범답안","rubric":["essay일 때 채점 포인트 3~5개"],"explanation":"해설 1~3문장"}',
+        "- fill은 '○○ 4가지를 쓰시오', '표 빈칸 채우기', '단계를 순서대로 쓰시오' 같은 문제에 쓰고 빈칸은 2~8개로."
+      ].filter(Boolean).join("\n\n");
+      try {
+        const out = await sample.json(prompt, { signal: ctl.signal, cache: false });
+        const stamp = Date.now().toString(36);
+        const qs = (Array.isArray(out) ? out : (out && Array.isArray(out.questions) ? out.questions : [])).map((r, i) => normalizeQ(r, i, stamp)).filter(Boolean);
+        gen[s.id] = null;
+        if (!qs.length) { gen[s.id] = { error: "쓸 수 있는 문제가 오지 않았어요. 한 번 더 눌러주세요." }; render(); return; }
+        if ((tabs[s.id] || "notes") === "quiz" && currentSid() === s.id) startQuiz(s, qs, "ai");
+        else { quizzes[s.id] = { source: "ai", questions: qs, idx: 0, results: [], answered: null }; toast(`${s.name} 새 문제 ${qs.length}개가 준비됐어요.`); }
+      } catch (e) {
+        gen[s.id] = { error: e && e.code === "cancelled" ? "출제를 멈췄어요." : aiError(e) };
+        render();
+      }
+    };
+
+    const aiCard = h("section", { class: "card mode" },
+      h("span", { class: "eyebrow" }, "AI 출제"),
+      h("h2", null, "교수님 스타일로 새 문제"),
+      h("p", { class: "muted" }, "정리노트와 예상문제를 참고해서 매번 다른 문제를 만들어요."),
+      h("div", { class: "field" }, h("span", { class: "lbl" }, "유형"), typeToggles),
+      h("div", { class: "modes", style: "gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))" },
+        h("div", { class: "field" }, h("label", { for: "ai-count" }, "문항 수"), countSel),
+        h("div", { class: "field" }, h("label", { for: "ai-chapter" }, "범위"), chapSel),
+        h("div", { class: "field" }, h("label", { for: "ai-level" }, "난이도"), levelSel)
+      ),
+      h("div", { class: "btns" }, genBtn),
+      status
+    );
+
+    const out = [h("div", { class: "modes" }, bankCard, aiCard)];
+    if (wrongItems.length) out.push(h("section", { class: "card", style: "display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap" },
+      h("div", null, h("h3", null, `오답 ${wrongItems.length}개 다시 풀기`), h("p", { class: "muted", style: "font-size:14px" }, "맞히면 오답노트에서 빠져요.")),
+      h("button", { class: "btn soft", onclick: () => startQuiz(s, shuffle(wrongItems.map(w => w.q)), "wrong") }, "오답만 풀기")
+    ));
+    return out;
+  }
+
+  function record(s, q, correct, mine, qz) {
+    const d = store.get(s.id);
+    d.stats.solved++; if (correct) d.stats.correct++;
+    if (!correct) {
+      const prev = d.items[q.id];
+      d.items[q.id] = { q, wrong: (prev ? prev.wrong : 0) + 1, last: mine, at: Date.now() };
+    } else if (qz.source === "wrong" && d.items[q.id]) {
+      delete d.items[q.id]; toast("맞혔어요. 오답노트에서 뺐어요.");
+    }
+    store.save(s.id);
+    qz.results[qz.idx] = { correct, mine };
+  }
+  function blankOk(inp, b) {
+    const cands = [b.answer, ...(b.accept || [])];
+    const v = String(inp || "").trim();
+    if (!v) return false;
+    if (b.exact) return cands.some(a => String(a).replace(/\s/g, "") === v.replace(/\s/g, ""));
+    return cands.some(a => norm(a) === norm(v));
+  }
+  function gradeFill(q, inputs) {
+    if (!q.anyOrder) return q.blanks.map((b, i) => blankOk(inputs[i], b));
+    const used = new Set();
+    return inputs.map(inp => {
+      const j = q.blanks.findIndex((b, k) => !used.has(k) && blankOk(inp, b));
+      if (j >= 0) { used.add(j); return true; }
+      return false;
+    });
+  }
+  function answerText(q) {
+    if (q.type === "fill") return q.blanks.map(b => (b.label ? b.label + ": " : "") + b.answer).join(q.anyOrder ? " · " : "\n");
+    if (q.type === "mc") return `${KEYS[q.answer] || q.answer + 1} ${q.choices[q.answer]}`;
+    if (q.type === "essay") return q.modelAnswer;
+    return q.answer;
+  }
+
+  function quizQuestion(s, qz) {
+    const q = qz.questions[qz.idx];
+    const res = qz.results[qz.idx];
+    const pct = Math.round(qz.idx / qz.questions.length * 100);
+    const card = h("section", { class: "card", style: "display:grid;gap:16px" });
+    const sourceLabel = { bank: "예상문제", ai: "AI 출제", wrong: "오답 다시" }[qz.source];
+    card.append(
+      h("div", { class: "qbar" },
+        h("div", { class: "progress", role: "progressbar", "aria-valuenow": pct, "aria-valuemin": 0, "aria-valuemax": 100 }, h("i", { style: `width:${pct}%` })),
+        h("span", { class: "qnum" }, `${qz.idx + 1} / ${qz.questions.length}`)
+      ),
+      h("div", { class: "qmeta" }, h("span", { class: "t" }, TYPE_LABEL[q.type]), h("span", null, sourceLabel), q.chapter ? h("span", null, q.chapter) : null),
+      h("p", { class: "qtext" }, q.q)
+    );
+    const fbSlot = h("div");
+    const next = h("button", { class: "btn", onclick: () => { qz.idx++; qz.essayDraft = ""; render(); window.scrollTo({ top: document.getElementById("panel").offsetTop - 80, behavior: "smooth" }); } },
+      qz.idx + 1 < qz.questions.length ? "다음 문제 →" : "결과 보기");
+
+    const showFb = (correct, extra) => {
+      fbSlot.replaceChildren(h("div", { class: "fb " + (correct === null ? "neutral" : correct ? "ok" : "no") },
+        correct === null ? null : h("div", { class: "verdict" }, correct ? "정답!" : "아쉬워요"),
+        q.type !== "essay" ? h("div", { class: "pre" }, h("b", null, q.type === "fill" ? "정답\n" : "정답 "), answerText(q)) : null,
+        q.explanation ? h("p", { class: "pre" }, q.explanation) : null,
+        extra || null,
+        h("div", { class: "btns" }, next)
+      ));
+    };
+    const finish = (correct, mine, ev) => {
+      record(s, q, correct, mine, qz);
+      if (correct && ev) sparks(ev.clientX || innerWidth / 2, ev.clientY || innerHeight / 2);
+    };
+
+    if (q.type === "mc" || q.type === "ox") {
+      const opts = q.type === "mc" ? q.choices.map((c, i) => [i, c]) : [["O", "O"], ["X", "X"]];
+      const wrap = h("div", { class: q.type === "ox" ? "ox" : "choices" });
+      const btns = opts.map(([val, label], i) => h("button", { class: "choice", disabled: !!res, onclick: ev => {
+        if (qz.results[qz.idx]) return;
+        const correct = val === q.answer;
+        finish(correct, q.type === "mc" ? `${KEYS[i]} ${label}` : label, ev);
+        btns.forEach((b, j) => { b.disabled = true; if (opts[j][0] === q.answer) b.classList.add("right"); });
+        if (!correct) ev.currentTarget.classList.add("wrong");
+        showFb(correct);
+      } }, q.type === "mc" ? h("span", { class: "k" }, KEYS[i]) : null, h("span", null, label)));
+      if (res) btns.forEach((b, j) => { if (opts[j][0] === q.answer) b.classList.add("right"); });
+      wrap.append(...btns); card.append(wrap);
+      if (res) showFb(res.correct);
+    } else if (q.type === "short") {
+      const inp = h("input", { type: "text", id: "short-ans", placeholder: "답을 입력하세요", autocomplete: "off", disabled: !!res });
+      const go = ev => {
+        if (qz.results[qz.idx]) return;
+        const mine = inp.value.trim(); if (!mine) return inp.focus();
+        const ok = [q.answer, ...(q.accept || [])].some(a => norm(a) === norm(mine));
+        finish(ok, mine, ev); inp.disabled = true; btn.disabled = true;
+        const fix = !ok ? h("button", { class: "btn ghost sm", onclick: () => {
+          const d = store.get(s.id); d.stats.correct++; delete d.items[q.id]; store.save(s.id);
+          qz.results[qz.idx].correct = true; showFb(true); toast("정답으로 바꿨어요.");
+        } }, "사실 맞게 썼어요") : null;
+        showFb(ok, fix ? h("div", { class: "btns" }, h("span", { class: "muted", style: "font-size:13px" }, "내 답: " + mine), fix) : null);
+      };
+      const btn = h("button", { class: "btn", disabled: !!res, onclick: go }, "확인");
+      inp.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) go(e); });
+      card.append(h("div", { class: "answer-row" }, inp, btn));
+      if (res) { inp.value = res.mine || ""; showFb(res.correct); }
+      else setTimeout(() => inp.focus({ preventScroll: true }), 50);
+    } else if (q.type === "fill") {
+      const inputs = q.blanks.map((b, i) => h("input", { type: "text", id: `fill-${i}`, autocomplete: "off", placeholder: q.anyOrder ? "순서 상관없음" : "답", disabled: !!res }));
+      const grid = h("div", { class: "fill-grid" }, q.blanks.map((b, i) =>
+        h("div", { class: "fill-row" + (b.label ? "" : " nolabel") },
+          h("label", { class: "fl", for: `fill-${i}` }, b.label || `${i + 1}.`), inputs[i])));
+      const mark = res => inputs.forEach((inp, i) => { inp.classList.toggle("ok", !!res[i]); inp.classList.toggle("no", !res[i]); });
+      const go = ev => {
+        if (qz.results[qz.idx]) return;
+        const vals = inputs.map(i => i.value.trim());
+        if (vals.every(v => !v)) return inputs[0].focus();
+        const r = gradeFill(q, vals), ok = r.every(Boolean);
+        mark(r);
+        const mine = vals.map((v, i) => (q.blanks[i].label && !q.anyOrder ? q.blanks[i].label + ": " : "") + (v || "–")).join(q.anyOrder ? " · " : "\n");
+        finish(ok, mine, ev);
+        inputs.forEach(i => { i.disabled = true; }); btn.disabled = true;
+        const fix = !ok ? h("button", { class: "btn ghost sm", onclick: () => {
+          const d = store.get(s.id); d.stats.correct++; delete d.items[q.id]; store.save(s.id);
+          qz.results[qz.idx].correct = true; showFb(true); toast("정답으로 바꿨어요.");
+        } }, "사실 맞게 썼어요") : null;
+        showFb(ok, fix ? h("div", { class: "btns" }, h("span", { class: "muted", style: "font-size:13px" }, `${r.filter(Boolean).length} / ${r.length}칸 맞음`), fix) : null);
+      };
+      inputs.forEach((inp, i) => inp.addEventListener("keydown", e => {
+        if (e.key !== "Enter" || e.isComposing) return;
+        if (i < inputs.length - 1) inputs[i + 1].focus(); else go(e);
+      }));
+      const btn = h("button", { class: "btn", disabled: !!res, onclick: go }, "채점하기");
+      card.append(grid, h("div", { class: "btns" }, btn));
+      if (res) {
+        const saved = String(res.mine || "").split(q.anyOrder ? " · " : "\n");
+        inputs.forEach((inp, i) => { inp.value = (saved[i] || "").replace(/^.*?: /, "").replace(/^–$/, ""); });
+        mark(gradeFill(q, inputs.map(i => i.value)));
+        showFb(res.correct);
+      } else setTimeout(() => inputs[0].focus({ preventScroll: true }), 50);
+    } else if (q.type === "essay") {
+      const ta = h("textarea", { id: "essay-ans", placeholder: "답안을 써보세요. 교수님 스타일에 맞춰 구조를 갖추면 좋아요." });
+      ta.value = qz.essayDraft || "";
+      ta.addEventListener("input", () => { qz.essayDraft = ta.value; });
+      const submit = h("button", { class: "btn" }, "답안 제출하고 모범답안 보기");
+      card.append(ta, h("div", { class: "btns" }, submit));
+      const reveal = () => {
+        const mine = ta.value.trim();
+        ta.readOnly = true; submit.hidden = true;
+        const checks = (q.rubric || []).map((r, i) => h("li", null, h("label", { class: "check", for: `rb-${i}` }, h("input", { type: "checkbox", id: `rb-${i}` }), r)));
+        const aiBox = h("div");
+        const aiBtn = h("button", { class: "btn soft sm", disabled: aiState !== "ready" || !mine }, "AI 채점 받기");
+        if (aiState !== "ready") aiBtn.title = "claude.ai에서 열었을 때 쓸 수 있어요";
+        aiBtn.onclick = async () => {
+          aiBtn.disabled = true;
+          aiBox.replaceChildren(h("div", { class: "ai-out" }, h("span", null, h("span", { class: "thinking" }, h("i"), h("i"), h("i")), "  채점 중…")));
+          const prompt = [
+            `너는 '${s.name}' 과목 교수다. 학생 서술형 답안을 아래 기준으로 채점하라.`,
+            `[교수님 출제 스타일] ${(s.style && s.style.summary) || ""} ${(s.style && s.style.tips || []).join(" / ")}`,
+            `[문제] ${q.q}`, `[모범답안] ${q.modelAnswer}`, `[채점 포인트] ${(q.rubric || []).join(" / ")}`,
+            `[학생 답안] ${mine}`,
+            '[출력] JSON 객체만: {"score":0~100 정수,"good":["잘 쓴 점"],"missing":["빠졌거나 틀린 점"],"feedback":"한두 문장 총평","better":"점수를 올리려면 추가할 문장 예시"}'
+          ].join("\n");
+          try {
+            const r = await sample.json(prompt, { cache: false });
+            const score = Math.max(0, Math.min(100, Math.round(Number(r && r.score) || 0)));
+            const list = a => Array.isArray(a) && a.length ? h("ul", null, a.map(x => h("li", null, String(x)))) : h("p", { class: "muted" }, "–");
+            aiBox.replaceChildren(h("div", { class: "ai-out" },
+              h("div", null, h("span", { class: "score" }, score), h("span", { class: "muted" }, " / 100")),
+              h("b", null, "잘 쓴 점"), list(r && r.good),
+              h("b", null, "보완할 점"), list(r && r.missing),
+              r && r.feedback ? h("p", null, String(r.feedback)) : null,
+              r && r.better ? h("p", { class: "muted pre" }, "추가하면 좋은 문장: " + String(r.better)) : null
+            ));
+          } catch (e) {
+            aiBox.replaceChildren(h("p", { class: "muted" }, aiError(e)));
+            aiBtn.disabled = aiState !== "ready";
+          }
+        };
+        const decide = h("div", { class: "btns" },
+          h("button", { class: "btn soft sm", onclick: ev => { if (!qz.results[qz.idx]) { finish(true, mine, ev); decided(); } } }, "충분히 썼어요"),
+          h("button", { class: "btn ghost sm", onclick: () => { if (!qz.results[qz.idx]) { finish(false, mine); decided(); toast("오답노트에 담았어요."); } } }, "오답노트에 담기")
+        );
+        const decided = () => { decide.replaceChildren(h("span", { class: "muted", style: "font-size:13.5px" }, qz.results[qz.idx].correct ? "통과로 기록했어요." : "오답노트에 담았어요."), next); };
+        fbSlot.replaceChildren(h("div", { class: "fb neutral" },
+          h("b", null, "모범답안"), h("p", { class: "pre" }, q.modelAnswer),
+          checks.length ? h("div", null, h("b", null, "채점 포인트 · 내 답에 있는 것 체크"), h("ul", { class: "rubric", style: "margin-top:6px" }, checks)) : null,
+          q.explanation ? h("p", { class: "muted pre" }, q.explanation) : null,
+          h("div", { class: "btns" }, aiBtn), aiBox,
+          decide
+        ));
+        if (qz.results[qz.idx]) decided();
+      };
+      submit.onclick = () => { if (!ta.value.trim()) { ta.focus(); return toast("답안을 먼저 써주세요."); } reveal(); };
+      if (res) { ta.value = res.mine || ""; reveal(); }
+    }
+    card.append(fbSlot);
+    return [card, h("div", { class: "btns" }, h("button", { class: "btn ghost sm", onclick: () => { delete quizzes[s.id]; render(); } }, "그만 풀기"))];
+  }
+
+  function quizDone(s, qz) {
+    const n = qz.results.filter(Boolean).length, c = qz.results.filter(r => r && r.correct).length;
+    const wrongQs = qz.questions.filter((q, i) => qz.results[i] && !qz.results[i].correct);
+    return h("section", { class: "card done" },
+      h("span", { class: "eyebrow" }, "결과"),
+      h("div", { class: "big" }, `${c} / ${n}`),
+      h("p", { class: "muted" }, c === n ? "전부 맞혔어요." : `틀린 ${n - c}문제는 오답노트에 들어갔어요.`),
+      h("div", { class: "btns", style: "justify-content:center" },
+        wrongQs.length ? h("button", { class: "btn soft", onclick: () => startQuiz(s, shuffle(wrongQs), "wrong") }, "틀린 문제 바로 다시") : null,
+        h("button", { class: "btn", onclick: () => { delete quizzes[s.id]; render(); } }, "처음으로")
+      )
+    );
+  }
+
+  /* ---------- 암기카드 ---------- */
+  function cardsView(s) {
+    const cards = s.cards || [];
+    if (!cards.length) return h("div", { class: "card empty" }, h("b", null, "암기 카드가 아직 없어요"), "시험 범위를 보내주시면 핵심 개념으로 카드를 만들어 드려요.");
+    const known = new Set(ls.get("exam.known." + s.id, []));
+    const cs = cardState[s.id] || (cardState[s.id] = { order: cards.map((_, i) => i), i: 0, flipped: false, onlyUnknown: false });
+    let list = cs.onlyUnknown ? cs.order.filter(i => !known.has(i)) : cs.order;
+    if (cs.i >= list.length) cs.i = 0;
+    const head = h("div", { class: "flash-nav" },
+      h("span", { class: "muted" }, `외운 카드 ${known.size} / ${cards.length}`),
+      h("div", { class: "btns" },
+        h("label", { class: "check", for: "only-unknown" }, h("input", { type: "checkbox", id: "only-unknown", checked: cs.onlyUnknown, onchange: e => { cs.onlyUnknown = e.target.checked; cs.i = 0; cs.flipped = false; render(); } }), "모르는 것만"),
+        h("button", { class: "btn ghost sm", onclick: () => { cs.order = shuffle(cs.order); cs.i = 0; cs.flipped = false; render(); } }, "섞기")
+      )
+    );
+    if (!list.length) return [head, h("div", { class: "card empty" }, h("b", null, "다 외웠어요"), h("button", { class: "btn soft sm", onclick: () => { ls.set("exam.known." + s.id, []); render(); } }, "처음부터 다시"))];
+    const idx = list[cs.i], c = cards[idx];
+    const flash = h("button", { class: "flash" + (cs.flipped ? " flipped" : ""), "aria-label": "카드 뒤집기", onclick: () => { cs.flipped = !cs.flipped; flash.classList.toggle("flipped", cs.flipped); } },
+      h("div", { class: "face front" }, h("small", null, `${cs.i + 1} / ${list.length} · 눌러서 뒤집기`), h("span", null, c.f)),
+      h("div", { class: "face back" }, h("small", null, "정답"), h("span", null, c.b))
+    );
+    const go = d => { cs.i = (cs.i + d + list.length) % list.length; cs.flipped = false; render(); };
+    const mark = k => {
+      if (k) known.add(idx); else known.delete(idx);
+      ls.set("exam.known." + s.id, [...known]);
+      if (cs.onlyUnknown && k) { cs.flipped = false; render(); } else go(1);
+    };
+    return [head, h("div", { class: "flash-wrap" }, flash),
+      h("div", { class: "flash-nav" },
+        h("button", { class: "btn ghost sm", onclick: () => go(-1) }, "← 이전"),
+        h("div", { class: "btns" },
+          h("button", { class: "btn ghost sm", onclick: () => mark(false) }, "다시 볼래요"),
+          h("button", { class: "btn soft sm", onclick: () => mark(true) }, known.has(idx) ? "외웠어요 ✓" : "외웠어요")
+        ),
+        h("button", { class: "btn ghost sm", onclick: () => go(1) }, "다음 →")
+      )];
+  }
+
+  /* ---------- 오답노트 ---------- */
+  function wrongView(s) {
+    const d = store.get(s.id);
+    const items = Object.values(d.items).sort((a, b) => b.wrong - a.wrong || b.at - a.at);
+    if (!items.length) return h("div", { class: "card empty" }, h("b", null, "오답이 없어요"), "문제를 풀다 틀리면 여기에 자동으로 모여요.");
+    return [
+      h("div", { class: "flash-nav" },
+        h("span", { class: "muted" }, `${items.length}문제 · 많이 틀린 순`),
+        h("button", { class: "btn soft sm", onclick: () => { tabs[s.id] = "quiz"; startQuiz(s, shuffle(items.map(w => w.q)), "wrong"); } }, "오답만 다시 풀기")
+      ),
+      ...items.map(w => h("section", { class: "card wrong-item" },
+        h("div", { class: "top-row" },
+          h("div", { class: "qmeta" }, h("span", { class: "t" }, TYPE_LABEL[w.q.type]), w.q.chapter ? h("span", null, w.q.chapter) : null, h("span", null, `${w.wrong}번 틀림`), w.q.ai ? h("span", null, "AI 출제") : null),
+          h("button", { class: "btn ghost sm", onclick: () => { delete d.items[w.q.id]; store.save(s.id); render(); toast("오답노트에서 뺐어요."); } }, "뺄게요")
+        ),
+        h("p", { class: "qtext", style: "font-size:16px" }, w.q.q),
+        w.q.type === "mc" ? h("ol", { style: "margin:0;padding-left:1.4em;font-size:14px", class: "muted" }, w.q.choices.map(c => h("li", null, c))) : null,
+        h("dl", { class: "kv" },
+          h("dt", null, "내 답"), h("dd", null, w.last || "–"),
+          h("dt", null, w.q.type === "essay" ? "모범답안" : "정답"), h("dd", null, answerText(w.q)),
+          w.q.explanation ? [h("dt", null, "해설"), h("dd", null, w.q.explanation)] : null
+        )
+      ))
+    ];
+  }
+
+  /* ---------- 라우팅 ---------- */
+  function render() {
+    const sid = currentSid();
+    $app.replaceChildren(sid ? subjectView(subjectById(sid)) : homeView());
+  }
+  window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
+  render();
+  store.connect();
+})();
+</script>

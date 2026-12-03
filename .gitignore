@@ -1,0 +1,17 @@
+# 강의 자료(교수님 슬라이드·시험지·사진)는 저작권 때문에 올리지 않습니다
+교직실무/
+어린이서비스/
+디지털교육/
+도서관마케팅/
+*.pdf
+*.hwp
+*.hwpx
+*.jpg
+*.jpeg
+*.png
+
+# OS / 편집기
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
