@@ -20,6 +20,7 @@
   --butter: #fff0b8; --butter-ink: #86670a;
   --mint: #cdefe2;   --mint-ink: #2b7559;
   --lav: #e4daff;    --lav-ink: #6a4fb8;
+  --sky: #d4ebff;    --sky-ink: #2c6a9f;
   --good: #2b8a5a;   --good-bg: #dcf5e8;
   --bad: #c0456b;    --bad-bg: #fde1ea;
   --blob-a: #ffd1dc; --blob-b: #c9f0e1; --blob-c: #ddd3ff; --blob-d: #fff1b5;
@@ -36,6 +37,7 @@
     --butter: #433d1f; --butter-ink: #f3d771;
     --mint: #1f3c33;   --mint-ink: #92e2c3;
     --lav: #312a4c;    --lav-ink: #c9b8ff;
+    --sky: #1e3448;    --sky-ink: #9fd0ff;
     --good: #7fdcaa;   --good-bg: #1f3a2d;
     --bad: #ff98b6;    --bad-bg: #45222f;
     --blob-a: #5a2e45; --blob-b: #1f4a3c; --blob-c: #3a2f66; --blob-d: #4a4220;
@@ -50,6 +52,7 @@
   --butter: #433d1f; --butter-ink: #f3d771;
   --mint: #1f3c33;   --mint-ink: #92e2c3;
   --lav: #312a4c;    --lav-ink: #c9b8ff;
+  --sky: #1e3448;    --sky-ink: #9fd0ff;
   --good: #7fdcaa;   --good-bg: #1f3a2d;
   --bad: #ff98b6;    --bad-bg: #45222f;
   --blob-a: #5a2e45; --blob-b: #1f4a3c; --blob-c: #3a2f66; --blob-d: #4a4220;
@@ -132,6 +135,7 @@ p { margin: 0; }
 .tone-butter { --tone: var(--butter); --tone-ink: var(--butter-ink); }
 .tone-mint { --tone: var(--mint); --tone-ink: var(--mint-ink); }
 .tone-lav { --tone: var(--lav); --tone-ink: var(--lav-ink); }
+.tone-sky { --tone: var(--sky); --tone-ink: var(--sky-ink); }
 .howto { margin-top: 22px; padding: 16px 18px; border-radius: var(--r); border: 1.5px dashed var(--line); background: color-mix(in srgb, var(--surface) 60%, transparent); font-size: 14px; color: var(--muted); }
 .howto b { color: var(--ink); }
 
@@ -493,7 +497,7 @@ textarea { min-height: 160px; resize: vertical; line-height: 1.6; }
     const totalQ = SUBJECTS.reduce((n, s) => n + (s.questions || []).length, 0);
     return h("div", null,
       h("section", { class: "hero" },
-        h("span", { class: "eyebrow" }, "기말고사 · 4과목"),
+        h("span", { class: "eyebrow" }, `기말고사 · ${SUBJECTS.length}과목`),
         h("h1", null, "오늘은 어떤 과목부터 할까요?"),
         h("p", null, `시험 범위 정리, 교수님 스타일에 맞춘 문제, 암기 카드, 오답노트를 과목별로 모았어요. 지금 예상문제는 ${totalQ}개예요.`)
       ),
@@ -612,6 +616,10 @@ textarea { min-height: 160px; resize: vertical; line-height: 1.6; }
     const savePrefs = () => ls.set("exam.quizprefs." + s.id, prefs);
     const wrongItems = Object.values(store.get(s.id).items);
     let bankShuffle = ls.get("exam.bankshuffle", true);
+    const bankChaps = (s.chapters || []).map(c => c.title).filter(t => bank.some(q => q.chapter === t));
+    let bankChap = ls.get("exam.bankchap." + s.id, "");
+    if (bankChap && !bankChaps.includes(bankChap)) bankChap = "";
+    const pickBank = () => bankChap ? bank.filter(q => q.chapter === bankChap) : bank;
 
     const bankCard = h("section", { class: "card mode" },
       h("span", { class: "eyebrow" }, "예상문제"),
@@ -620,7 +628,11 @@ textarea { min-height: 160px; resize: vertical; line-height: 1.6; }
       h("label", { class: "check", for: "bank-shuffle" },
         h("input", { type: "checkbox", id: "bank-shuffle", checked: bankShuffle, onchange: e => { bankShuffle = e.target.checked; ls.set("exam.bankshuffle", bankShuffle); } }),
         "순서 섞기"),
-      h("div", { class: "btns" }, h("button", { class: "btn", disabled: !bank.length, onclick: () => startQuiz(s, bankShuffle ? shuffle(bank) : bank.slice(), "bank") }, "시작하기"))
+      bankChaps.length > 1 ? h("div", { class: "field" }, h("label", { for: "bank-chap" }, "범위"),
+        h("select", { id: "bank-chap", onchange: e => { bankChap = e.target.value; ls.set("exam.bankchap." + s.id, bankChap); } },
+          h("option", { value: "" }, "전체"),
+          ...bankChaps.map(t => h("option", { value: t, selected: t === bankChap }, `${t} (${bank.filter(q => q.chapter === t).length})`)))) : null,
+      h("div", { class: "btns" }, h("button", { class: "btn", disabled: !bank.length, onclick: () => { const b = pickBank(); startQuiz(s, bankShuffle ? shuffle(b) : b.slice(), "bank"); } }, "시작하기"))
     );
 
     const g = gen[s.id];
