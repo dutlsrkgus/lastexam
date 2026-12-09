@@ -186,6 +186,14 @@ p { margin: 0; }
 .jump a { font-size: 13px; padding: 4px 11px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); text-decoration: none; }
 .jump a:hover { border-color: var(--tone-ink); }
 .jump .jl { font-size: 12px; font-weight: 700; color: var(--tone-ink); align-self: center; margin-right: 2px; }
+.cram { display: grid; gap: 0; margin-top: 8px; }
+.cram-row { display: grid; grid-template-columns: minmax(120px, 34%) 1fr; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14.5px; }
+.cram-row:first-child { border-top: 0; }
+.cram-row .k { font-weight: 700; color: var(--tone-ink); }
+.cram-row .v { cursor: default; border-radius: 6px; transition: filter .2s; }
+.cram.hide .v { filter: blur(6px); cursor: pointer; user-select: none; }
+.cram.hide .v.open { filter: none; }
+@media (max-width: 560px) { .cram-row { grid-template-columns: 1fr; gap: 2px; } }
 .part-head { margin-top: 10px; padding: 16px 20px; border-radius: var(--r); background: var(--tone); display: grid; gap: 4px; }
 .part-head h2 { font-family: var(--f-display); font-size: 22px; }
 .part-head p { font-size: 14px; }
@@ -247,7 +255,7 @@ textarea { min-height: 160px; resize: vertical; line-height: 1.6; }
 .sol { border-top: 1px dashed var(--line); padding-top: 10px; }
 .sol summary { cursor: pointer; font-weight: 700; color: var(--tone-ink); }
 .sol[open] summary { margin-bottom: 8px; }
-.card.past { display: grid; gap: 12px; margin-top: 14px; }
+.card.past { display: grid; gap: 12px; margin-top: 14px; padding: 20px; font-size: inherit; }
 .past-choices { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .past-choices li { display: flex; gap: 10px; align-items: flex-start; }
 .past-choices .k { font-weight: 700; color: var(--tone-ink); min-width: 1.4em; }
@@ -546,7 +554,7 @@ textarea { min-height: 160px; resize: vertical; line-height: 1.6; }
     const st = s.style || {};
     const wrong = Object.keys(store.get(s.id).items).length;
     const hasPast = (s.questions || []).some(q => q.past);
-    const tabDefs = [["notes", "정리노트"], ...(hasPast ? [["past", "기출풀이"]] : []), ["quiz", "문제풀기"], ["cards", "암기카드"], ["wrong", "오답노트"]];
+    const tabDefs = [["notes", "정리노트"], ...(hasPast ? [["past", s.pastLabel || "기출풀이"]] : []), ...((s.cram || []).length ? [["cram", "요약암기"]] : []), ["quiz", "문제풀기"], ["cards", "암기카드"], ["wrong", "오답노트"]];
     const panel = h("div", { class: "panel", id: "panel", role: "tabpanel" });
     const root = h("div", { class: "tone-" + s.tone },
       h("a", { class: "back", href: "#" }, "← 과목 목록"),
@@ -562,7 +570,7 @@ textarea { min-height: 160px; resize: vertical; line-height: 1.6; }
       )),
       panel
     );
-    const views = { notes: notesView, past: pastView, quiz: quizView, cards: cardsView, wrong: wrongView };
+    const views = { notes: notesView, past: pastView, cram: cramView, quiz: quizView, cards: cardsView, wrong: wrongView };
     panel.append(...[].concat((views[tab] || notesView)(s)));
     return root;
   }
@@ -578,26 +586,53 @@ textarea { min-height: 160px; resize: vertical; line-height: 1.6; }
   /* ---------- 기출풀이 ---------- */
   function pastView(s) {
     const qs = (s.questions || []).filter(q => q.past).sort((a, b) => a.past - b.past);
+    const P = s.pastInfo || {};
+    const allMc = qs.every(q => q.type === "mc");
     const startPast = () => { startQuiz(s, qs, "past", true); tabs[s.id] = "quiz"; render(); window.scrollTo({ top: 0, behavior: "smooth" }); };
-    const answers = qs.map(q => `${q.past}번 ${KEYS[q.answer]}`).join(" · ");
+    const answers = allMc ? qs.map(q => `${q.past}번 ${KEYS[q.answer]}`).join(" · ")
+      : qs.map(q => `${q.past}. ${q.type === "essay" ? "(서술 · 아래 모범답안)" : answerText(q).replace(/\n/g, " / ")}`).join("\n");
     const intro = h("section", { class: "card", style: "display:grid;gap:12px" },
-      h("span", { class: "eyebrow" }, "교수님 기출"),
-      h("h2", null, `기출 ${qs.length}문제 그대로 풀기`),
-      h("p", { class: "muted" }, "시험지와 같은 순서, 같은 보기 번호로 풀어요. 답을 고르면 바로 정답과 단계별 풀이가 나와요."),
+      h("span", { class: "eyebrow" }, P.eyebrow || "교수님 기출"),
+      h("h2", null, P.title || `기출 ${qs.length}문제 그대로 풀기`),
+      h("p", { class: "muted" }, P.desc || "시험지와 같은 순서, 같은 보기 번호로 풀어요. 답을 고르면 바로 정답과 단계별 풀이가 나와요."),
       h("div", { class: "btns" }, h("button", { class: "btn", onclick: startPast }, "1번부터 풀기")),
       h("details", { class: "sol" }, h("summary", null, "정답 모음 보기"), h("p", { class: "pre", style: "line-height:1.9" }, answers))
     );
     const list = qs.map(q => h("section", { class: "card past", id: `past-${s.id}-${q.past}` },
-      h("div", { class: "qmeta" }, h("span", { class: "t" }, `기출 ${q.past}`)),
-      h("p", { class: "qtext" }, q.q.replace(/^\[기출 \d+\]\s*/, "")),
-      h("ol", { class: "past-choices" }, q.choices.map((c, i) => h("li", null, h("span", { class: "k" }, KEYS[i]), h("span", null, c)))),
+      h("div", { class: "qmeta" }, h("span", { class: "t" }, `${P.tag || "기출"} ${q.past}`), q.type !== "mc" ? h("span", null, q.tlabel || TYPE_LABEL[q.type]) : null, q.chapter ? h("span", null, q.chapter) : null),
+      h("p", { class: "qtext pre" }, q.q.replace(/^\[기출 \d+\]\s*/, "")),
+      q.type === "mc" ? h("ol", { class: "past-choices" }, q.choices.map((c, i) => h("li", null, h("span", { class: "k" }, KEYS[i]), h("span", null, c)))) : null,
       h("details", { class: "sol" },
-        h("summary", null, "정답과 풀이 보기"),
-        h("p", { class: "past-ans" }, "정답 ", h("b", null, `${KEYS[q.answer]} ${q.choices[q.answer]}`)),
-        h("p", { class: "pre" }, q.solution || q.explanation || "")
+        h("summary", null, q.type === "essay" ? "모범답안 보기" : "정답과 풀이 보기"),
+        q.type === "mc" ? h("p", { class: "past-ans" }, "정답 ", h("b", null, `${KEYS[q.answer]} ${q.choices[q.answer]}`))
+          : h("p", { class: "past-ans pre" }, q.type === "essay" ? "" : "정답 ", h("b", null, answerText(q))),
+        (q.rubric || []).length ? h("ul", { class: "rubric" }, q.rubric.map(r => h("li", null, r))) : null,
+        h("p", { class: "pre muted" }, q.solution || q.explanation || "")
       )
     ));
     return [intro, ...list];
+  }
+
+  /* ---------- 요약암기 ---------- */
+  function cramView(s) {
+    const key = "exam.cramhide." + s.id;
+    let hide = ls.get(key, false);
+    const boxes = [];
+    const toggle = h("label", { class: "check", for: "cram-hide" },
+      h("input", { type: "checkbox", id: "cram-hide", checked: hide, onchange: e => { hide = e.target.checked; ls.set(key, hide); boxes.forEach(b => { b.classList.toggle("hide", hide); b.querySelectorAll(".v.open").forEach(v => v.classList.remove("open")); }); } }),
+      "답 가리기 (눌러서 하나씩 확인)");
+    const intro = h("section", { class: "card", style: "display:grid;gap:8px" },
+      h("span", { class: "eyebrow" }, "요약암기"),
+      h("h2", null, s.cramTitle || "시험 직전 한 장 요약"),
+      s.cramDesc ? h("p", { class: "muted" }, s.cramDesc) : null,
+      toggle);
+    const secs = s.cram.map(sec => {
+      const box = h("div", { class: "cram" + (hide ? " hide" : "") }, sec.lines.map(([k, v]) =>
+        h("div", { class: "cram-row" }, h("span", { class: "k" }, k), h("span", { class: "v", onclick: e => e.currentTarget.classList.toggle("open") }, v))));
+      boxes.push(box);
+      return h("section", { class: "card" }, h("h2", null, sec.title), sec.note ? h("p", { class: "muted" }, sec.note) : null, box);
+    });
+    return [intro, ...secs];
   }
 
   /* ---------- 정리노트 ---------- */
