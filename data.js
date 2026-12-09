@@ -2755,8 +2755,9 @@ window.EXAM_DATA = {
        교육학개론 · 중간 (서술형)
        ========================================================= */
     {
-      id: "eduintro-mid",
-      name: "교육학개론 · 중간",
+      id: "edu-mid",
+      name: "교육학개론-중간",
+      group: "교육학개론",
       en: "Introduction to Education · Midterm",
       tone: "rose",
       updated: "2026-12-09",
@@ -2971,8 +2972,9 @@ window.EXAM_DATA = {
        교육학개론 · 기말 (단답 · 약술형)
        ========================================================= */
     {
-      id: "eduintro",
-      name: "교육학개론 · 기말",
+      id: "edu-final",
+      name: "교육학개론-기말",
+      group: "교육학개론",
       en: "Introduction to Education · Final",
       tone: "rose",
       updated: "2026-12-09",

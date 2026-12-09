@@ -116,6 +116,8 @@ p { margin: 0; }
 /* 홈 */
 .hero { padding-block: 28px 24px; display: grid; gap: 10px; }
 .hero p { max-width: 60ch; color: var(--muted); }
+.subj-group { margin-top: 28px; display: grid; gap: 12px; }
+.subj-group > h2 { font-family: var(--f-display); font-size: 24px; padding-left: 4px; }
 .subjects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 @media (max-width: 640px) { .subjects { grid-template-columns: 1fr; } }
 .subj {
@@ -526,7 +528,16 @@ textarea { min-height: 160px; resize: vertical; line-height: 1.6; }
         h("h1", null, "오늘은 어떤 과목부터 할까요?"),
         h("p", null, `시험 범위 정리, 교수님 스타일에 맞춘 문제, 암기 카드, 오답노트를 과목별로 모았어요. 지금 예상문제는 ${totalQ}개예요.`)
       ),
-      h("div", { class: "subjects" }, SUBJECTS.map(s => {
+      h("div", { class: "subjects" }, SUBJECTS.filter(s => !s.group).map(subjCard)),
+      ...[...new Set(SUBJECTS.map(s => s.group).filter(Boolean))].map(g => h("section", { class: "subj-group" },
+        h("h2", null, g), h("div", { class: "subjects" }, SUBJECTS.filter(s => s.group === g).map(subjCard)))),
+      h("p", { class: "howto" },
+        h("b", null, "자료 업데이트 방법 "),
+        "시험 범위, 예상문제, 교수님 출제 스타일을 Claude에게 보내면 이 페이지에 반영돼요. '예시 데이터' 표시가 붙은 과목은 아직 자료를 받기 전이에요."
+      )
+    );
+  }
+  function subjCard(s) {
         const d = store.get(s.id), wrong = Object.keys(d.items).length;
         const acc = d.stats.solved ? Math.round(d.stats.correct / d.stats.solved * 100) + "%" : "–";
         return h("a", { class: "subj tone-" + s.tone, href: "#" + s.id },
@@ -540,12 +551,6 @@ textarea { min-height: 160px; resize: vertical; line-height: 1.6; }
             h("span", { class: "stat" }, h("b", null, wrong), "오답")
           )
         );
-      })),
-      h("p", { class: "howto" },
-        h("b", null, "자료 업데이트 방법 "),
-        "시험 범위, 예상문제, 교수님 출제 스타일을 Claude에게 보내면 이 페이지에 반영돼요. '예시 데이터' 표시가 붙은 과목은 아직 자료를 받기 전이에요."
-      )
-    );
   }
 
   /* ---------- 과목 ---------- */
